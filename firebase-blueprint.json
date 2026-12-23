@@ -1,0 +1,280 @@
+{
+  "entities": {
+    "MenuItem": {
+      "title": "MenuItem",
+      "description": "A coffee, beverage, or baked item available for delivery or pickup at Cafe Corosuel.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Display name of the menu item."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["Hot Coffee", "Iced Coffee", "Tea & Matcha", "Bakery"],
+          "description": "Menu category used for storefront filtering."
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 220,
+          "description": "Concise tasting notes and ingredients."
+        },
+        "price": {
+          "type": "number",
+          "description": "Base price in PKR (Rs.)."
+        },
+        "imageUrl": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300,
+          "description": "Relative asset path for item photography."
+        },
+        "available": {
+          "type": "boolean",
+          "description": "Whether customers can currently add this item to their bag."
+        },
+        "featured": {
+          "type": "boolean",
+          "description": "Marks signature items highlighted on the storefront."
+        },
+        "prepMinutes": {
+          "type": "number",
+          "description": "Estimated preparation time in minutes."
+        },
+        "calories": {
+          "type": "number",
+          "description": "Approximate calorie count."
+        },
+        "sortOrder": {
+          "type": "number",
+          "description": "Display order within the menu."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last update."
+        }
+      },
+      "required": [
+        "name",
+        "category",
+        "description",
+        "price",
+        "imageUrl",
+        "available",
+        "featured",
+        "prepMinutes",
+        "calories",
+        "sortOrder",
+        "updatedAt"
+      ]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "A customer delivery or pickup order containing contact details, bounded item summary, totals, and fulfillment status.",
+      "type": "object",
+      "properties": {
+        "orderNumber": {
+          "type": "string",
+          "pattern": "^CC-[0-9]{4,6}$",
+          "maxLength": 12,
+          "description": "Human-readable order code shown on receipts."
+        },
+        "customerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Authenticated Firebase UID of the customer placing the order."
+        },
+        "customerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Customer name for the order label."
+        },
+        "customerPhone": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 24,
+          "description": "Customer phone number for delivery confirmation (PII)."
+        },
+        "fulfillmentType": {
+          "type": "string",
+          "enum": ["delivery", "pickup"],
+          "description": "Whether the order is delivered or picked up at the cafe."
+        },
+        "deliveryAddress": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 220,
+          "description": "Delivery street address and apartment number (PII)."
+        },
+        "deliveryNotes": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 200,
+          "description": "Optional gate code or drop-off note."
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["cash_on_delivery", "pay_at_counter"],
+          "description": "Payment method selected by the customer."
+        },
+        "items": {
+          "type": "array",
+          "description": "Bounded array of ordered drink and bakery line items (max 15)."
+        },
+        "itemsSummary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 400,
+          "description": "Compact single-line summary of items ordered."
+        },
+        "subtotal": {
+          "type": "number",
+          "description": "Order subtotal in PKR before delivery fee."
+        },
+        "deliveryFee": {
+          "type": "number",
+          "description": "Delivery fee in PKR."
+        },
+        "total": {
+          "type": "number",
+          "description": "Final order total in PKR."
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "pending",
+            "preparing",
+            "out_for_delivery",
+            "ready_for_pickup",
+            "completed",
+            "cancelled"
+          ],
+          "description": "Current fulfillment lifecycle status."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the order was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the order was last updated."
+        }
+      },
+      "required": [
+        "orderNumber",
+        "customerId",
+        "customerName",
+        "customerPhone",
+        "fulfillmentType",
+        "deliveryAddress",
+        "deliveryNotes",
+        "paymentMethod",
+        "items",
+        "itemsSummary",
+        "subtotal",
+        "deliveryFee",
+        "total",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StoreSettings": {
+      "title": "StoreSettings",
+      "description": "Public storefront delivery and hours settings controlled by Cafe Corosuel admins.",
+      "type": "object",
+      "properties": {
+        "deliveryFee": {
+          "type": "number",
+          "description": "Standard flat delivery fee in PKR."
+        },
+        "freeDeliveryThreshold": {
+          "type": "number",
+          "description": "Subtotal threshold in PKR for free delivery."
+        },
+        "etaMinutes": {
+          "type": "number",
+          "description": "Average neighborhood delivery time in minutes."
+        },
+        "acceptingOrders": {
+          "type": "boolean",
+          "description": "Whether new delivery and pickup orders are currently open."
+        },
+        "address": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Cafe street address."
+        },
+        "hoursLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Daily opening hours text."
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 24,
+          "description": "Cafe contact phone number."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last update."
+        }
+      },
+      "required": [
+        "deliveryFee",
+        "freeDeliveryThreshold",
+        "etaMinutes",
+        "acceptingOrders",
+        "address",
+        "hoursLabel",
+        "phone",
+        "updatedAt"
+      ]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Marker document granting cafe owner/admin permissions to a Firebase UID.",
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Owner or staff name."
+        }
+      },
+      "required": ["label"]
+    }
+  },
+  "firestore": {
+    "/menuItems/{itemId}": {
+      "schema": { "$ref": "#/entities/MenuItem" },
+      "description": "Public cafe menu catalog; writable only by cafe admins."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Customer orders with PII restricted to the order owner and cafe admins."
+    },
+    "/cafeSettings/{settingId}": {
+      "schema": { "$ref": "#/entities/StoreSettings" },
+      "description": "Public store delivery settings; writable only by cafe admins."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Locked admin role lookup collection."
+    }
+  }
+}

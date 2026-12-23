@@ -1,0 +1,6 @@
+{
+  "name": "Cafe Corosuel",
+  "description": "Everyday specialty coffee, fresh bakes, and fast neighborhood delivery from Cafe Corosuel.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

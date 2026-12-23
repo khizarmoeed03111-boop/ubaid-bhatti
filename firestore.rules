@@ -1,0 +1,266 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Shared Hardened Primitives ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'khizarmoeed03111@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidMenuCategory(cat) {
+      return cat in ['Hot Coffee', 'Iced Coffee', 'Tea & Matcha', 'Bakery'];
+    }
+
+    function isValidMenuItem(data) {
+      return data.keys().hasAll([
+        'name',
+        'category',
+        'description',
+        'price',
+        'imageUrl',
+        'available',
+        'featured',
+        'prepMinutes',
+        'calories',
+        'sortOrder',
+        'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'name',
+        'category',
+        'description',
+        'price',
+        'imageUrl',
+        'available',
+        'featured',
+        'prepMinutes',
+        'calories',
+        'sortOrder',
+        'updatedAt'
+      ]) &&
+      data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+      data.category is string && data.category.size() >= 1 && data.category.size() <= 32 && isValidMenuCategory(data.category) &&
+      data.description is string && data.description.size() >= 1 && data.description.size() <= 220 &&
+      data.price is number && data.price >= 50 && data.price <= 15000 &&
+      data.imageUrl is string && data.imageUrl.size() >= 1 && data.imageUrl.size() <= 300 &&
+      data.available is bool &&
+      data.featured is bool &&
+      data.prepMinutes is number && data.prepMinutes >= 1 && data.prepMinutes <= 45 &&
+      data.calories is number && data.calories >= 0 && data.calories <= 1500 &&
+      data.sortOrder is number && data.sortOrder >= 0 && data.sortOrder <= 200 &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidStoreSettings(data) {
+      return data.keys().hasAll([
+        'deliveryFee',
+        'freeDeliveryThreshold',
+        'etaMinutes',
+        'acceptingOrders',
+        'address',
+        'hoursLabel',
+        'phone',
+        'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'deliveryFee',
+        'freeDeliveryThreshold',
+        'etaMinutes',
+        'acceptingOrders',
+        'address',
+        'hoursLabel',
+        'phone',
+        'updatedAt'
+      ]) &&
+      data.deliveryFee is number && data.deliveryFee >= 0 && data.deliveryFee <= 2000 &&
+      data.freeDeliveryThreshold is number && data.freeDeliveryThreshold >= 0 && data.freeDeliveryThreshold <= 50000 &&
+      data.etaMinutes is number && data.etaMinutes >= 10 && data.etaMinutes <= 90 &&
+      data.acceptingOrders is bool &&
+      data.address is string && data.address.size() >= 1 && data.address.size() <= 160 &&
+      data.hoursLabel is string && data.hoursLabel.size() >= 1 && data.hoursLabel.size() <= 120 &&
+      data.phone is string && data.phone.size() >= 7 && data.phone.size() <= 24 &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidOrderStatus(status) {
+      return status in [
+        'pending',
+        'preparing',
+        'out_for_delivery',
+        'ready_for_pickup',
+        'completed',
+        'cancelled'
+      ];
+    }
+
+    function isValidOrder(data) {
+      return data.keys().hasAll([
+        'orderNumber',
+        'customerId',
+        'customerName',
+        'customerPhone',
+        'fulfillmentType',
+        'deliveryAddress',
+        'deliveryNotes',
+        'paymentMethod',
+        'items',
+        'itemsSummary',
+        'subtotal',
+        'deliveryFee',
+        'total',
+        'status',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'orderNumber',
+        'customerId',
+        'customerName',
+        'customerPhone',
+        'fulfillmentType',
+        'deliveryAddress',
+        'deliveryNotes',
+        'paymentMethod',
+        'items',
+        'itemsSummary',
+        'subtotal',
+        'deliveryFee',
+        'total',
+        'status',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      data.orderNumber is string && data.orderNumber.size() >= 7 && data.orderNumber.size() <= 12 && data.orderNumber.matches('^CC-[0-9]{4,6}$') &&
+      data.customerId is string && data.customerId.size() >= 1 && data.customerId.size() <= 128 && data.customerId.matches('^[a-zA-Z0-9_\\-]+$') &&
+      data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 80 &&
+      data.customerPhone is string && data.customerPhone.size() >= 7 && data.customerPhone.size() <= 24 &&
+      data.fulfillmentType is string && data.fulfillmentType.size() >= 6 && data.fulfillmentType.size() <= 8 && data.fulfillmentType in ['delivery', 'pickup'] &&
+      data.deliveryAddress is string && data.deliveryAddress.size() <= 220 &&
+      (data.fulfillmentType == 'pickup' || data.deliveryAddress.size() >= 5) &&
+      data.deliveryNotes is string && data.deliveryNotes.size() <= 200 &&
+      data.paymentMethod is string && data.paymentMethod.size() >= 14 && data.paymentMethod.size() <= 16 && data.paymentMethod in ['cash_on_delivery', 'pay_at_counter'] &&
+      data.items is list && data.items.size() >= 1 && data.items.size() <= 15 && data.items[0] is map &&
+      data.itemsSummary is string && data.itemsSummary.size() >= 1 && data.itemsSummary.size() <= 400 &&
+      data.subtotal is number && data.subtotal >= 50 && data.subtotal <= 100000 &&
+      data.deliveryFee is number && data.deliveryFee >= 0 && data.deliveryFee <= 2000 &&
+      data.total is number && data.total >= data.subtotal && data.total <= (data.subtotal + data.deliveryFee + 1) &&
+      data.status is string && data.status.size() >= 7 && data.status.size() <= 16 && isValidOrderStatus(data.status) &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    // --- Admins Collection (No client writes allowed) ---
+    match /admins/{adminUid} {
+      allow get: if isValidId(adminUid) && isVerifiedUser() && request.auth.uid == adminUid;
+      allow list, create, update, delete: if false;
+    }
+
+    // --- Public Cafe Menu Catalog ---
+    match /menuItems/{itemId} {
+      allow get: if isValidId(itemId);
+      allow list: if true;
+      allow create: if isValidId(itemId) && isValidMenuItem(incoming()) && incoming().updatedAt == request.time && isAdmin();
+      allow update: if isValidId(itemId) && isValidMenuItem(incoming()) && incoming().updatedAt == request.time && isAdmin() &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name',
+          'category',
+          'description',
+          'price',
+          'imageUrl',
+          'available',
+          'featured',
+          'prepMinutes',
+          'calories',
+          'sortOrder',
+          'updatedAt'
+        ]);
+      allow delete: if isValidId(itemId) && isAdmin();
+    }
+
+    // --- Public Store Settings ---
+    match /cafeSettings/{settingId} {
+      allow get: if isValidId(settingId) && settingId == 'store';
+      allow list: if false;
+      allow create: if isValidId(settingId) && settingId == 'store' && isValidStoreSettings(incoming()) && incoming().updatedAt == request.time && isAdmin();
+      allow update: if isValidId(settingId) && settingId == 'store' && isValidStoreSettings(incoming()) && incoming().updatedAt == request.time && isAdmin() &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'deliveryFee',
+          'freeDeliveryThreshold',
+          'etaMinutes',
+          'acceptingOrders',
+          'address',
+          'hoursLabel',
+          'phone',
+          'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    // --- Customer Orders (PII Isolated to Owner & Admins) ---
+    match /orders/{orderId} {
+      allow get: if isValidId(orderId) && isVerifiedUser() && (
+        existing().customerId == request.auth.uid || isAdmin()
+      );
+      allow list: if isVerifiedUser() && (
+        existing().customerId == request.auth.uid || isAdmin()
+      );
+      allow create: if isVerifiedUser() &&
+        isValidId(orderId) &&
+        isValidOrder(incoming()) &&
+        incoming().customerId == request.auth.uid &&
+        incoming().status == 'pending' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isValidId(orderId) &&
+        isValidOrder(incoming()) &&
+        incoming().customerId == existing().customerId &&
+        incoming().orderNumber == existing().orderNumber &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          // Tier 1: Cafe Admin can update fulfillment status or delivery notes
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
+            'status',
+            'deliveryNotes',
+            'updatedAt'
+          ])) ||
+          // Tier 2: Order owner can only cancel while order is still pending
+          (
+            existing().customerId == request.auth.uid &&
+            existing().status == 'pending' &&
+            incoming().status == 'cancelled' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(orderId) && isAdmin();
+    }
+  }
+}
